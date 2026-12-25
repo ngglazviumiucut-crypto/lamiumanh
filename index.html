@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Giáng Sinh An Lành</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: #030408;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      touch-action: none;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    .hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 1. Mật mã */
+    #passcode-screen {
+      background: radial-gradient(circle at center, #0e1624 0%, #030408 82%);
+    }
+
+    .passcode-title {
+      font-size: clamp(1.25rem, 5vw, 1.55rem);
+      margin-bottom: 10px;
+      color: #e2fbe8;
+      letter-spacing: 1px;
+      text-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+      text-align: center;
+    }
+
+    .passcode-hint {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      margin-bottom: 26px;
+      font-style: italic;
+    }
+
+    .pin-container {
+      display: flex;
+      gap: 12px;
+    }
+
+    .pin-input {
+      width: clamp(48px, 14vw, 58px);
+      height: clamp(58px, 16vw, 68px);
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(74, 222, 128, 0.45);
+      border-radius: 14px;
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+
+    .pin-input:focus {
+      border-color: #4ade80;
+      box-shadow: 0 0 20px rgba(74, 222, 128, 0.65);
+      transform: translateY(-2px);
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+      border-color: #ff4d6d !important;
+      box-shadow: 0 0 20px rgba(255, 77, 109, 0.65) !important;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* Decor quanh cây thông */
+    #decor-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    .decor-item {
+      position: absolute;
+      opacity: 0.9;
+      animation: float 4.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.32));
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+
+    /* Tuần lộc */
+    #reindeer {
+      position: absolute;
+      top: 14%;
+      left: -260px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.65));
+      transition: left 4s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    #reindeer.fly {
+      left: 115vw;
+    }
+
+    /* 3. Hộp câu hỏi */
+    #question-box {
+      background: rgba(14, 16, 26, 0.92);
+      border: 1px solid rgba(255, 182, 193, 0.45);
+      padding: 30px 24px;
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(255, 105, 135, 0.32);
+      width: 100%;
+      max-width: 390px;
+    }
+
+    #question-box h2 {
+      font-size: clamp(1.3rem, 5vw, 1.6rem);
+      color: #ffe4e6;
+      margin-bottom: 24px;
+      text-shadow: 0 0 14px rgba(255, 105, 135, 0.6);
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      min-height: 54px;
+    }
+
+    .btn {
+      padding: 11px 28px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    #btn-yes {
+      background: linear-gradient(135deg, #ff4d6d, #ff8fa3);
+      color: white;
+      box-shadow: 0 0 20px rgba(255, 77, 109, 0.65);
+      z-index: 20;
+    }
+
+    #btn-no {
+      background: rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      z-index: 25;
+    }
+
+    /* 4. Gợi ý chạm ngôi sao */
+    #star-hint {
+      position: absolute;
+      top: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: rgba(255, 215, 0, 0.16);
+      border: 1px solid rgba(255, 215, 0, 0.55);
+      padding: 9px 20px;
+      border-radius: 30px;
+      color: #fef08a;
+      font-weight: 600;
+      font-size: clamp(0.85rem, 3.8vw, 1rem);
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.35);
+      animation: pulse 1.8s infinite;
+      cursor: pointer;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.06); }
+    }
+
+    /* Thiệp Giáng sinh ấm áp */
+    #letter-screen {
+      background: radial-gradient(circle at top, #4a151e 0%, #210b0f 55%, #090405 100%);
+      z-index: 30;
+    }
+
+    .warm-decor {
+      position: absolute;
+      font-size: clamp(1.5rem, 6vw, 2.2rem);
+      opacity: 0.65;
+      pointer-events: none;
+      animation: float 5.5s ease-in-out infinite;
+    }
+
+    .letter-card {
+      background: linear-gradient(155deg, rgba(64, 21, 27, 0.96), rgba(34, 12, 16, 0.97));
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      border-radius: 26px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 84dvh;
+      overflow-y: auto;
+      padding: clamp(24px, 6vw, 40px) clamp(20px, 5vw, 34px);
+      box-shadow: 0 0 55px rgba(245, 158, 11, 0.28), inset 0 0 28px rgba(255, 200, 120, 0.08);
+      position: relative;
+      touch-action: pan-y;
+    }
+
+    .card-corner {
+      position: absolute;
+      font-size: 1.35rem;
+      opacity: 0.9;
+    }
+    .corner-tl { top: 12px; left: 14px; }
+    .corner-tr { top: 12px; right: 14px; }
+    .corner-bl { bottom: 12px; left: 14px; }
+    .corner-br { bottom: 12px; right: 14px; }
+
+    .letter-header {
+      text-align: center;
+      color: #fcd34d;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.15rem, 4.5vw, 1.4rem);
+      margin-bottom: 18px;
+      letter-spacing: 0.6px;
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+    }
+
+    .divider {
+      text-align: center;
+      color: #fbbf24;
+      font-size: 0.95rem;
+      letter-spacing: 6px;
+      margin: 14px 0;
+      opacity: 0.75;
+    }
+
+    .poem-box {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(0.98rem, 4vw, 1.1rem);
+      line-height: 1.85;
+      color: #fde68a;
+      text-align: center;
+      white-space: pre-line;
+      margin-bottom: 8px;
+    }
+
+    .letter-body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(0.95rem, 3.8vw, 1.08rem);
+      line-height: 1.85;
+      color: #fef3c7;
+      text-align: justify;
+      white-space: pre-line;
+    }
+
+    .countdown-bar {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #fcd34d;
+      opacity: 0.85;
+    }
+
+    /* 6. Khúc cuối: Chỉ con mèo + "cảm ơn anh đã đọc" */
+    #end-screen {
+      background: #030408;
+      text-align: center;
+      z-index: 40;
+    }
+
+    .cat-container {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 16px;
+      filter: drop-shadow(0 0 24px rgba(255, 120, 150, 0.42));
+    }
+
+    .cat-heart {
+      position: absolute;
+      top: 62%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3rem;
+      animation: heartbeat 1.05s infinite;
+      filter: drop-shadow(0 0 16px rgba(255, 77, 109, 0.9));
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      25% { transform: translate(-50%, -50%) scale(1.24); }
+      45% { transform: translate(-50%, -50%) scale(1.06); }
+      65% { transform: translate(-50%, -50%) scale(1.3); }
+    }
+
+    .thank-you {
+      font-size: clamp(1.35rem, 5vw, 1.65rem);
+      font-weight: 600;
+      color: #ffd6e0;
+      text-shadow: 0 0 16px rgba(255, 105, 135, 0.65);
+    }
+
+    .burst-heart {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.1s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="scene"></canvas>
+  <div id="decor-layer" class="hidden"></div>
+
+  <!-- Bước 1: Mật mã -->
+  <div id="passcode-screen" class="overlay">
+    <div class="passcode-title">✨ Mở Quà Giáng Sinh ✨</div>
+    <div class="passcode-hint">Gợi ý: Ngày hôm nay</div>
+    <div class="pin-container" id="pin-box">
+      <input type="text" maxlength="1" class="pin-input" inputmode="numeric" autofocus>
+      <input type="text" maxlength="1" class="pin-input" inputmode="numeric">
+      <input type="text" maxlength="1" class="pin-input" inputmode="numeric">
+      <input type="text" maxlength="1" class="pin-input" inputmode="numeric">
+    </div>
+  </div>
+
+  <!-- Tuần lộc lướt qua -->
+  <div id="reindeer">
+    <span style="font-size: 2rem; margin-right: -8px; transform: rotate(-12deg);">💌</span>
+    <svg width="140" height="92" viewBox="0 0 180 120" fill="none">
+      <path d="M128 34 L122 14 M122 14 L112 18 M122 14 L126 4 M134 33 L142 12 M142 12 L152 16 M142 12 L144 3" stroke="#d4a373" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M58 78 L42 104 L34 106" stroke="#8d5524" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M68 78 L62 106 L54 108" stroke="#6f3e19" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M112 76 L124 104 L134 104" stroke="#8d5524" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M102 76 L108 106 L118 106" stroke="#6f3e19" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="42" cy="60" rx="8" ry="5" fill="#fff5e4"/>
+      <ellipse cx="86" cy="68" rx="42" ry="20" fill="#a06030"/>
+      <ellipse cx="86" cy="76" rx="30" ry="10" fill="#d4a373" opacity="0.55"/>
+      <path d="M102 49 Q114 68 100 84" stroke="#dc2626" stroke-width="5"/>
+      <circle cx="109" cy="66" r="4.5" fill="#facc15"/>
+      <path d="M110 56 L132 32 L146 40 L122 66 Z" fill="#a06030"/>
+      <ellipse cx="144" cy="40" rx="18" ry="11" fill="#b56e39"/>
+      <ellipse cx="127" cy="34" rx="7" ry="3.5" transform="rotate(-35 127 34)" fill="#8d5524"/>
+      <circle cx="142" cy="37" r="2.2" fill="#1e293b"/>
+      <circle cx="161" cy="40" r="4.8" fill="#ef4444"/>
+      <circle cx="161" cy="40" r="8" fill="#ef4444" opacity="0.35"/>
+    </svg>
+  </div>
+
+  <!-- Bước 3: Câu hỏi -->
+  <div id="question-screen" class="overlay hidden">
+    <div id="question-box">
+      <h2>Anh có yêu em không? 💗</h2>
+      <div class="btn-group">
+        <button id="btn-yes" class="btn">Có</button>
+        <button id="btn-no" class="btn">Không</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bước 4: Gợi ý chạm vào ngôi sao -->
+  <div id="star-hint" class="hidden">⭐ Chạm vào ngôi sao trên đỉnh cây nhé ⭐</div>
+
+  <!-- Màn hình đọc thư ấm áp -->
+  <div id="letter-screen" class="overlay hidden">
+    <div class="warm-decor" style="top:6%; left:6%;">🕯️</div>
+    <div class="warm-decor" style="top:8%; right:6%; animation-delay:1s;">🎀</div>
+    <div class="warm-decor" style="bottom:6%; left:6%; animation-delay:1.5s;">🎄</div>
+    <div class="warm-decor" style="bottom:7%; right:6%; animation-delay:0.7s;">🎁</div>
+
+    <div class="letter-card">
+      <div class="card-corner corner-tl">✨</div>
+      <div class="card-corner corner-tr">🔔</div>
+      <div class="card-corner corner-bl">🍃</div>
+      <div class="card-corner corner-br">✨</div>
+
+      <div class="letter-header">✦ Gửi Anh, Mùa Đông Này ✦</div>
+      <div id="poem-content" class="poem-box"></div>
+      <div class="divider">• ❄ •</div>
+      <div id="body-content" class="letter-body"></div>
+      <div id="countdown-text" class="countdown-bar hidden"></div>
+    </div>
+  </div>
+
+  <!-- Bước 6: Con mèo cute + "cảm ơn anh đã đọc" -->
+  <div id="end-screen" class="overlay hidden">
+    <div class="cat-container">
+      <svg viewBox="0 0 220 220" width="200" height="200">
+        <polygon points="48,92 66,30 98,70" fill="#fff5f7" stroke="#f9a8d4" stroke-width="4.5" stroke-linejoin="round"/>
+        <polygon points="60,82 70,44 90,70" fill="#fbcfe8"/>
+        <polygon points="172,92 154,30 122,70" fill="#fff5f7" stroke="#f9a8d4" stroke-width="4.5" stroke-linejoin="round"/>
+        <polygon points="160,82 150,44 130,70" fill="#fbcfe8"/>
+        <ellipse cx="110" cy="122" rx="68" ry="58" fill="#fff5f7" stroke="#f9a8d4" stroke-width="4.5"/>
+        <path d="M52 122 L32 118 M52 129 L32 132 M168 122 L188 118 M168 129 L188 132" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="70" cy="128" rx="13" ry="8" fill="#fda4af" opacity="0.8"/>
+        <ellipse cx="150" cy="128" rx="13" ry="8" fill="#fda4af" opacity="0.8"/>
+        <circle cx="84" cy="110" r="9" fill="#334155"/>
+        <circle cx="87" cy="106" r="3.2" fill="#fff"/>
+        <circle cx="81" cy="113" r="1.4" fill="#fff"/>
+        <circle cx="136" cy="110" r="9" fill="#334155"/>
+        <circle cx="139" cy="106" r="3.2" fill="#fff"/>
+        <circle cx="133" cy="113" r="1.4" fill="#fff"/>
+        <polygon points="106,120 114,120 110,125" fill="#fb7185"/>
+        <path d="M98 126 Q104 133 110 126 Q116 133 122 126" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="72" cy="154" rx="18" ry="13" fill="#fff5f7" stroke="#f9a8d4" stroke-width="3.5"/>
+        <ellipse cx="148" cy="154" rx="18" ry="13" fill="#fff5f7" stroke="#f9a8d4" stroke-width="3.5"/>
+      </svg>
+      <div class="cat-heart">💖</div>
+    </div>
+    <div class="thank-you">cảm ơn anh đã đọc</div>
+  </div>
+
+  <script>
+    // ---------- TRẠNG THÁI CHUNG ----------
+    // 'idle' | 'tree' | 'sand' | 'heart' | 'text' | 'end'
+    var mode = 'idle';
+
+    var canvas = document.getElementById('scene');
+    var ctx = canvas.getContext('2d');
+    var width, height, viewScale;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      viewScale = Math.min(width / 430, height / 680, 1.05);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- HIỆU ỨNG TRÁI TIM NỔ TUNG ----------
+    function explodeHearts(originX, originY, count) {
+      count = count || 24;
+      var hearts = ['❤️', '💗', '💖', '💕', '💘', '✨'];
+      for (var i = 0; i < count; i++) {
+        (function(idx) {
+          var el = document.createElement('div');
+          el.className = 'burst-heart';
+          el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+          el.style.left = originX + 'px';
+          el.style.top = originY + 'px';
+          el.style.fontSize = (Math.random() * 1.1 + 0.9) + 'rem';
+          el.style.transform = 'translate(-50%, -50%) scale(0.4)';
+          el.style.opacity = '1';
+          document.body.appendChild(el);
+
+          var angle = (Math.PI * 2 * idx) / count + (Math.random() - 0.5) * 0.4;
+          var dist = 70 + Math.random() * 130;
+          var tx = Math.cos(angle) * dist;
+          var ty = Math.sin(angle) * dist - 30;
+
+          setTimeout(function() {
+            el.style.transform = 'translate(calc(-50% + ' + tx + 'px), calc(-50% + ' + ty + 'px)) scale(1.2)';
+            el.style.opacity = '0';
+          }, 20);
+
+          setTimeout(function() {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 1200);
+        })(i);
+      }
+    }
+
+    // ---------- 1. MẬT MÃ (2512) ----------
+    var CORRECT_PIN = "2512";
+    var inputs = document.querySelectorAll('.pin-input');
+    var pinBox = document.getElementById('pin-box');
+    var passcodeScreen = document.getElementById('passcode-screen');
+
+    for (var i = 0; i < inputs.length; i++) {
+      (function(idx) {
+        inputs[idx].addEventListener('input', function(e) {
+          var val = e.target.value.replace(/\D/g, '');
+          e.target.value = val;
+          if (val && idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+          }
+          checkPin();
+        });
+        inputs[idx].addEventListener('keydown', function(e) {
+          if (e.key === 'Backspace' && !inputs[idx].value && idx > 0) {
+            inputs[idx - 1].focus();
+          }
+        });
+      })(i);
+    }
+
+    function checkPin() {
+      var entered = '';
+      for (var i = 0; i < inputs.length; i++) entered += inputs[i].value;
+      if (entered.length === 4) {
+        if (entered === CORRECT_PIN) {
+          passcodeScreen.classList.add('hidden');
+          startTreeExperience();
+        } else {
+          pinBox.classList.add('shake');
+          for (var j = 0; j < inputs.length; j++) inputs[j].classList.add('shake');
+          setTimeout(function() {
+            pinBox.classList.remove('shake');
+            for (var k = 0; k < inputs.length; k++) {
+              inputs[k].classList.remove('shake');
+              inputs[k].value = '';
+            }
+            inputs[0].focus();
+          }, 450);
+        }
+      }
+    }
+
+    // ---------- 2. DECOR QUANH CÂY THÔNG ----------
+    function createDecor() {
+      var layer = document.getElementById('decor-layer');
+      layer.classList.remove('hidden');
+      var items = [
+        { icon: '🎁', bottom: '9%', left: '18%', size: 'clamp(1.8rem, 7vw, 2.7rem)', delay: '0s' },
+        { icon: '🎁', bottom: '8%', right: '18%', size: 'clamp(1.7rem, 6.5vw, 2.5rem)', delay: '0.6s' },
+        { icon: '🧸', bottom: '9%', left: '34%', size: 'clamp(1.6rem, 6vw, 2.2rem)', delay: '1.1s' },
+        { icon: '🎀', bottom: '9%', right: '34%', size: 'clamp(1.5rem, 5.5vw, 2.1rem)', delay: '1.5s' },
+        { icon: '🔔', top: '14%', right: '9%', size: 'clamp(1.4rem, 5vw, 2rem)', delay: '0.4s' },
+        { icon: '🍬', top: '42%', left: '6%', size: 'clamp(1.4rem, 5vw, 1.9rem)', delay: '2s' },
+        { icon: '🧦', top: '46%', right: '6%', size: 'clamp(1.5rem, 5.5vw, 2rem)', delay: '0.9s' },
+        { icon: '✨', top: '16%', left: '9%', size: 'clamp(1.3rem, 4.5vw, 1.8rem)', delay: '1.3s' }
+      ];
+      items.forEach(function(p) {
+        var el = document.createElement('div');
+        el.className = 'decor-item';
+        el.textContent = p.icon;
+        el.style.fontSize = p.size;
+        el.style.animationDelay = p.delay;
+        if (p.top) el.style.top = p.top;
+        if (p.bottom) el.style.bottom = p.bottom;
+        if (p.left) el.style.left = p.left;
+        if (p.right) el.style.right = p.right;
+        layer.appendChild(el);
+      });
+    }
+
+    // ---------- 3. DỮ LIỆU SAO NỀN & CÂY THÔNG 3D ----------
+    var bgStars = [];
+    for (var s = 0; s < 50; s++) {
+      bgStars.push({
+        x: Math.random() * 1920,
+        y: Math.random() * 1080,
+        r: Math.random() * 1.4 + 0.4,
+        a: Math.random(),
+        s: Math.random() * 0.016 + 0.004
+      });
+    }
+
+    var treeParticles = [];
+    var PARTICLE_COUNT = 1600;
+    var ornaments = ['#ff4d6d', '#ffd166', '#60a5fa', '#f472b6', '#ffffff'];
+
+    for (var p = 0; p < PARTICLE_COUNT; p++) {
+      var t = p / PARTICLE_COUNT;
+      var h = (t - 0.5) * 380 - 25;
+      var radius = Math.pow(t, 0.92) * 150;
+      var theta = t * Math.PI * 38 + (Math.random() - 0.5) * 0.65;
+
+      var rType = Math.random();
+      var color, size, type = 'leaf';
+      if (rType < 0.065) {
+        color = ornaments[Math.floor(Math.random() * ornaments.length)];
+        size = Math.random() * 2.5 + 2.3;
+        type = 'ball';
+      } else if (rType < 0.095) {
+        color = '#d97706';
+        size = Math.random() * 2.2 + 2.2;
+        type = 'cone';
+      } else {
+        color = 'hsl(' + (126 + Math.random() * 34) + ', ' + (78 + Math.random() * 18) + '%, ' + (38 + Math.random() * 28) + '%)';
+        size = Math.random() * 1.9 + 1.0;
+      }
+
+      treeParticles.push({
+        sx: (Math.random() - 0.5) * 900,
+        sy: (Math.random() - 0.5) * 800,
+        sz: (Math.random() - 0.5) * 900,
+        tx: Math.cos(theta) * radius,
+        ty: h,
+        tz: Math.sin(theta) * radius,
+        size: size,
+        color: color,
+        type: type
+      });
+    }
+
+    // Gốc cây nâu
+    for (var tr = 0; tr < 240; tr++) {
+      var ty = 165 + Math.random() * 72;
+      var trAngle = Math.random() * Math.PI * 2;
+      var trRadius = 18 + Math.random() * 6;
+      treeParticles.push({
+        sx: (Math.random() - 0.5) * 700,
+        sy: (Math.random() - 0.5) * 700,
+        sz: (Math.random() - 0.5) * 700,
+        tx: Math.cos(trAngle) * trRadius,
+        ty: ty,
+        tz: Math.sin(trAngle) * trRadius,
+        size: Math.random() * 2.2 + 1.6,
+        color: Math.random() < 0.5 ? '#8b5a2b' : '#6f4518',
+        type: 'trunk'
+      });
+    }
+
+    // Dây đèn LED vàng quấn xoắn ốc
+    var garlandLights = [];
+    for (var g = 0; g < 130; g++) {
+      var gt = g / 130;
+      var gh = (gt - 0.5) * 370 - 25;
+      var gr = Math.pow(gt, 0.92) * 155;
+      var gtheta = gt * Math.PI * 14;
+      garlandLights.push({
+        tx: Math.cos(gtheta) * gr,
+        ty: gh,
+        tz: Math.sin(gtheta) * gr,
+        phase: g * 0.4
+      });
+    }
+
+    // ---------- 4. DỮ LIỆU ĐỐM SÁNG TRẮNG -> TRÁI TIM HỒNG NHẠT 3D -> CHỮ "Em yêu anh" ----------
+    var MAGIC_COUNT = 1400;
+    var magicParticles = [];
+    var magicAngle = 0;
+
+    // Tạo tọa độ chữ "Em yêu anh" từ offscreen canvas
+    function buildTextPoints(text) {
+      var off = document.createElement('canvas');
+      var octx = off.getContext('2d');
+      var ow = 720, oh = 220;
+      off.width = ow;
+      off.height = oh;
+      octx.clearRect(0, 0, ow, oh);
+      octx.fillStyle = '#ffffff';
+      octx.font = 'italic 600 92px Georgia, "Times New Roman", serif';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillText(text, ow / 2, oh / 2);
+
+      var data = octx.getImageData(0, 0, ow, oh).data;
+      var pts = [];
+      for (var y = 0; y < oh; y += 4) {
+        for (var x = 0; x < ow; x += 4) {
+          var alpha = data[(y * ow + x) * 4 + 3];
+          if (alpha > 128) {
+            pts.push({
+              x: (x - ow / 2) * 0.62,
+              y: (y - oh / 2) * 0.62
+            });
+          }
+        }
+      }
+      return pts;
+    }
+
+    function initMagicParticles() {
+      magicParticles = [];
+      var textPts = buildTextPoints('Em yêu anh');
+
+      for (var i = 0; i < MAGIC_COUNT; i++) {
+        // 1. Vị trí bãi cát trắng xoay tròn đều
+        var sandR = 40 + Math.random() * 210;
+        var sandA = Math.random() * Math.PI * 2;
+        var sandY = (Math.random() - 0.5) * 32 + Math.sin(sandR * 0.04) * 8;
+
+        // 2. Vị trí trái tim 3D màu hồng nhạt
+        var u = Math.random() * Math.PI * 2;
+        var v = Math.random();
+        var hr = 0.72 + v * 0.28;
+        var hx = 16 * Math.pow(Math.sin(u), 3) * 8.2 * hr;
+        var hy = -(13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * 8.2 * hr;
+        var hz = (Math.random() - 0.5) * 72 * (1 - Math.abs(Math.cos(u)) * 0.45);
+
+        // 3. Vị trí chữ "Em yêu anh"
+        var tp = textPts[i % textPts.length];
+
+        magicParticles.push({
+          sandR: sandR,
+          sandA: sandA,
+          sandY: sandY,
+          // vị trí hiện tại
+          x: Math.cos(sandA) * sandR,
+          y: sandY,
+          z: Math.sin(sandA) * sandR,
+          // đích trái tim 3D
+          hx: hx,
+          hy: hy,
+          hz: hz,
+          // đích chữ
+          tx: tp.x,
+          ty: tp.y,
+          tz: (Math.random() - 0.5) * 6,
+          size: Math.random() * 1.5 + 1.0,
+          // Màu chuyển từ trắng -> hồng nhạt
+          r: 255, g: 255, b: 255
+        });
+      }
+    }
+
+    // ---------- 5. TƯƠNG TÁC XOAY CÂY & CHẠM NGÔI SAO ----------
+    var formProgress = 0;
+    var treeAngle = 0;
+    var isDragging = false;
+    var lastX = 0;
+    var starClickable = false;
+    var starScreenPos = { x: 0, y: 0 };
+
+    function handleStarOrDragStart(x, y) {
+      if (mode === 'tree' && starClickable) {
+        var dx = x - starScreenPos.x;
+        var dy = y - starScreenPos.y;
+        if (Math.sqrt(dx * dx + dy * dy) < 52) {
+          explodeHearts(starScreenPos.x, starScreenPos.y, 26);
+          setTimeout(openLetter, 350);
+          return;
+        }
+      }
+      isDragging = true;
+      lastX = x;
+    }
+
+    canvas.addEventListener('mousedown', function(e) { handleStarOrDragStart(e.clientX, e.clientY); });
+    canvas.addEventListener('touchstart', function(e) {
+      var t = e.touches[0];
+      handleStarOrDragStart(t.clientX, t.clientY);
+    });
+    window.addEventListener('mousemove', function(e) {
+      if (!isDragging) return;
+      treeAngle += (e.clientX - lastX) * 0.009;
+      lastX = e.clientX;
+    });
+    window.addEventListener('touchmove', function(e) {
+      if (!isDragging) return;
+      var t = e.touches[0];
+      treeAngle += (t.clientX - lastX) * 0.009;
+      lastX = t.clientX;
+    });
+    window.addEventListener('mouseup', function() { isDragging = false; });
+    window.addEventListener('touchend', function() { isDragging = false; });
+
+    function drawStar(cx, cy, spikes, outerR, innerR) {
+      var rot = (Math.PI / 2) * 3;
+      var step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (var i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fef08a';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = starClickable ? 34 : 18;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // ---------- 6. VÒNG LẶP VẼ CHÍNH ----------
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Sao nền ít và dịu
+      for (var i = 0; i < bgStars.length; i++) {
+        var st = bgStars[i];
+        st.a += st.s;
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.2 + Math.abs(Math.sin(st.a)) * 0.55) + ')';
+        ctx.beginPath();
+        ctx.arc(st.x % width, st.y % height, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      var cx = width / 2;
+      var cy = height / 2 + 12;
+      var fov = 560;
+
+      // VẼ CÂY THÔNG 3D
+      if (mode === 'tree') {
+        if (formProgress < 1) {
+          formProgress += 0.009;
+          if (formProgress > 1) formProgress = 1;
+        }
+        var ease = 1 - Math.pow(1 - formProgress, 3);
+        if (!isDragging) treeAngle += 0.01;
+
+        var cosA = Math.cos(treeAngle);
+        var sinA = Math.sin(treeAngle);
+        var now = Date.now() * 0.004;
+
+        for (var j = 0; j < treeParticles.length; j++) {
+          var pt = treeParticles[j];
+          var x = (pt.sx + (pt.tx - pt.sx) * ease) * viewScale;
+          var y = (pt.sy + (pt.ty - pt.sy) * ease) * viewScale;
+          var z = (pt.sz + (pt.tz - pt.sz) * ease) * viewScale;
+
+          var rx = x * cosA - z * sinA;
+          var rz = x * sinA + z * cosA;
+          var scale = fov / (fov + rz + 400);
+          var px = cx + rx * scale;
+          var py = cy + y * scale;
+
+          ctx.fillStyle = pt.color;
+          if (pt.type === 'ball') {
+            ctx.shadowColor = pt.color;
+            ctx.shadowBlur = 10;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(0.8, pt.size * scale * viewScale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        if (ease > 0.55) {
+          for (var k = 0; k < garlandLights.length; k++) {
+            var gl = garlandLights[k];
+            var gx = gl.tx * viewScale;
+            var gy = gl.ty * viewScale;
+            var gz = gl.tz * viewScale;
+            var grx = gx * cosA - gz * sinA;
+            var grz = gx * sinA + gz * cosA;
+            var gscale = fov / (fov + grz + 400);
+            var glow = 0.5 + 0.5 * Math.sin(now + gl.phase);
+
+            ctx.fillStyle = 'rgba(254, 240, 138, ' + (0.45 + glow * 0.55) + ')';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 10 * glow;
+            ctx.beginPath();
+            ctx.arc(cx + grx * gscale, cy + gy * gscale, (2.2 + glow * 1.2) * gscale * viewScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.shadowBlur = 0;
+        }
+
+        if (ease > 0.7) {
+          var scaleTop = fov / (fov + 400);
+          var sx = cx;
+          var sy = cy - 228 * viewScale * scaleTop;
+          starScreenPos = { x: sx, y: sy };
+          var pulse = starClickable ? Math.sin(Date.now() * 0.008) * 3 : 0;
+          drawStar(sx, sy, 5, (21 + pulse) * viewScale, (9 + pulse * 0.4) * viewScale);
+        }
+      }
+
+      // VẼ BÃI CÁT TRẮNG -> TRÁI TIM HỒNG NHẠT 3D -> CHỮ "Em yêu anh"
+      if (mode === 'sand' || mode === 'heart' || mode === 'text') {
+        magicAngle += (mode === 'text') ? 0.002 : 0.012;
+        var cosM = Math.cos(magicAngle);
+        var sinM = Math.sin(magicAngle);
+        var textScale = Math.min(width / 460, 1.05);
+
+        for (var m = 0; m < magicParticles.length; m++) {
+          var mp = magicParticles[m];
+          var targetX, targetY, targetZ, trCol, tgCol, tbCol;
+
+          if (mode === 'sand') {
+            mp.sandA += 0.012;
+            targetX = Math.cos(mp.sandA) * mp.sandR;
+            targetY = mp.sandY;
+            targetZ = Math.sin(mp.sandA) * mp.sandR;
+            trCol = 255; tgCol = 255; tbCol = 255;
+          } else if (mode === 'heart') {
+            targetX = mp.hx * cosM - mp.hz * sinM;
+            targetY = mp.hy;
+            targetZ = mp.hx * sinM + mp.hz * cosM;
+            // Hồng nhạt dịu nhẹ
+            trCol = 255; tgCol = 186; tbCol = 205;
+          } else {
+            // Chữ "Em yêu anh" phẳng nhẹ, thanh thoát
+            targetX = mp.tx * (textScale / Math.max(viewScale, 0.5));
+            targetY = mp.ty * (textScale / Math.max(viewScale, 0.5));
+            targetZ = mp.tz;
+            trCol = 255; tgCol = 212; tbCol = 224;
+          }
+
+          mp.x += (targetX - mp.x) * 0.055;
+          mp.y += (targetY - mp.y) * 0.055;
+          mp.z += (targetZ - mp.z) * 0.055;
+          mp.r += (trCol - mp.r) * 0.04;
+          mp.g += (tgCol - mp.g) * 0.04;
+          mp.b += (tbCol - mp.b) * 0.04;
+
+          var mscale = fov / (fov + mp.z + 360);
+          var mpx = cx + mp.x * viewScale * mscale;
+          var mpy = (height / 2) + mp.y * viewScale * mscale;
+
+          ctx.fillStyle = 'rgba(' + Math.round(mp.r) + ',' + Math.round(mp.g) + ',' + Math.round(mp.b) + ', 0.9)';
+          ctx.beginPath();
+          ctx.arc(mpx, mpy, Math.max(0.9, mp.size * mscale * viewScale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // ---------- 7. ĐIỀU PHỐI CÁC BƯỚC ----------
+    function startTreeExperience() {
+      mode = 'tree';
+      createDecor();
+      setTimeout(function() {
+        document.getElementById('reindeer').classList.add('fly');
+        setTimeout(function() {
+          document.getElementById('question-screen').classList.remove('hidden');
+        }, 2000);
+      }, 4200);
+    }
+
+    var btnYes = document.getElementById('btn-yes');
+    var btnNo = document.getElementById('btn-no');
+    var yesScale = 1;
+
+    function moveNoButton() {
+      btnNo.style.position = 'fixed';
+      var maxX = window.innerWidth - btnNo.offsetWidth - 24;
+      var maxY = window.innerHeight - btnNo.offsetHeight - 24;
+      btnNo.style.left = Math.max(16, Math.random() * maxX) + 'px';
+      btnNo.style.top = Math.max(16, Math.random() * maxY) + 'px';
+      yesScale += 0.14;
+      btnYes.style.transform = 'scale(' + Math.min(yesScale, 2.2) + ')';
+    }
+
+    btnNo.addEventListener('mouseover', moveNoButton);
+    btnNo.addEventListener('click', moveNoButton);
+    btnNo.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      moveNoButton();
+    });
+
+    var starHint = document.getElementById('star-hint');
+    btnYes.addEventListener('click', function() {
+      var rect = btnYes.getBoundingClientRect();
+      explodeHearts(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
+      setTimeout(function() {
+        document.getElementById('question-screen').classList.add('hidden');
+        starClickable = true;
+        starHint.classList.remove('hidden');
+      }, 300);
+    });
+
+    starHint.addEventListener('click', function() {
+      if (starClickable) {
+        explodeHearts(starScreenPos.x, starScreenPos.y, 26);
+        setTimeout(openLetter, 350);
+      }
+    });
+
+    var poemText =
+      "Gió ngàn thổi lạc vào đây,\n" +
+      "Lòng em trĩu xuống, đong đầy tên anh.\n" +
+      "Gửi theo gió lạnh mong manh,\n" +
+      "Em gom thương nhớ, gửi anh chút tình.";
+
+    var bodyText =
+      "Nhân dịp Giáng sinh này, em mong anh sẽ có một mùa đông thật dịu dàng. Mong những cơn gió lạnh khi đi qua đều thành lời vỗ về, những ngày dài mỏi mệt rồi cũng sẽ khép lại bằng những lúc bình yên nhỏ bé. Mong anh luôn có đủ hơi ấm để lòng mình không chạnh buồn, đủ niềm vui để những ngày tháng phía trước trở nên nhẹ nhàng hơn.\n\n" +
+      "Có lẽ, giữa khoảng cách của hai nơi, em chẳng thể làm gì nhiều ngoài việc gửi chút thương nhớ vào những dòng này. Em mong anh có một mùa Giáng sinh an lành, một giấc ngủ thật ngon. Dẫu chẳng thể ở bên để cùng anh đón mùa đông, em vẫn luôn hướng về anh, thương anh bằng tất cả những dịu dàng mà khoảng cách chẳng thể nào lấy đi được.";
+
+    var letterOpened = false;
+    function openLetter() {
+      if (letterOpened) return;
+      letterOpened = true;
+      mode = 'idle';
+      document.getElementById('decor-layer').classList.add('hidden');
+      starHint.classList.add('hidden');
+      document.getElementById('letter-screen').classList.remove('hidden');
+
+      var poemEl = document.getElementById('poem-content');
+      var bodyEl = document.getElementById('body-content');
+      var countdownEl = document.getElementById('countdown-text');
+      var pIdx = 0;
+      var bIdx = 0;
+
+      function typePoem() {
+        if (pIdx < poemText.length) {
+          poemEl.textContent += poemText.charAt(pIdx);
+          pIdx++;
+          setTimeout(typePoem, 32);
+        } else {
+          setTimeout(typeBody, 350);
+        }
+      }
+
+      function typeBody() {
+        if (bIdx < bodyText.length) {
+          bodyEl.textContent += bodyText.charAt(bIdx);
+          bIdx++;
+          setTimeout(typeBody, 25);
+        } else {
+          var sec = 15;
+          countdownEl.classList.remove('hidden');
+          countdownEl.textContent = "Còn một bất ngờ nhỏ sau " + sec + " giây...";
+          var timer = setInterval(function() {
+            sec--;
+            if (sec > 0) {
+              countdownEl.textContent = "Còn một bất ngờ nhỏ sau " + sec + " giây...";
+            } else {
+              clearInterval(timer);
+              startSurpriseSequence();
+            }
+          }, 1000);
+        }
+      }
+      typePoem();
+    }
+
+    // Bãi cát trắng -> Trái tim 3D hồng nhạt -> Chữ "Em yêu anh" -> Con mèo
+    function startSurpriseSequence() {
+      document.getElementById('letter-screen').classList.add('hidden');
+      initMagicParticles();
+      mode = 'sand';
+
+      // Sau 3.5 giây: bãi cát trắng quyện thành trái tim 3D hồng nhạt
+      setTimeout(function() {
+        mode = 'heart';
+      }, 3500);
+
+      // Sau 8.5 giây: trái tim chuyển thành dòng chữ "Em yêu anh"
+      setTimeout(function() {
+        mode = 'text';
+      }, 8500);
+
+      // Sau 13.5 giây: chuyển sang chú mèo cute + "cảm ơn anh đã đọc"
+      setTimeout(function() {
+        mode = 'end';
+        document.getElementById('end-screen').classList.remove('hidden');
+      }, 13500);
+    }
+  </script>
+</body>
+</html>
+
